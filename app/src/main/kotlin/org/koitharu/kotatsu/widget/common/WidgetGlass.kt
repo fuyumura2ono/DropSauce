@@ -32,6 +32,7 @@ object WidgetGlass {
 	const val KEY_TINT_STRENGTH = "glass_tint_str"    // 0..100
 	const val KEY_TINT_COLOR = "glass_tint_color"
 	const val KEY_CORNER_DP = "glass_corner_dp"
+	const val KEY_BORDER = "glass_border"
 	const val KEY_CROP_X = "glass_crop_x"             // 0..100
 	const val KEY_CROP_Y = "glass_crop_y"             // 0..100
 
@@ -49,6 +50,7 @@ object WidgetGlass {
 	fun getTintStrength(ctx: Context): Int = prefs(ctx).getInt(KEY_TINT_STRENGTH, 24)
 	fun getTintColor(ctx: Context): Int = prefs(ctx).getInt(KEY_TINT_COLOR, Color.WHITE)
 	fun getCornerDp(ctx: Context): Int = prefs(ctx).getInt(KEY_CORNER_DP, 16)
+	fun isBorderEnabled(ctx: Context): Boolean = prefs(ctx).getBoolean(KEY_BORDER, false)
 	fun getCropX(ctx: Context): Int = prefs(ctx).getInt(KEY_CROP_X, 50)
 	fun getCropY(ctx: Context): Int = prefs(ctx).getInt(KEY_CROP_Y, 35)
 
@@ -58,6 +60,7 @@ object WidgetGlass {
 	fun setTintStrength(ctx: Context, v: Int) { prefs(ctx).edit().putInt(KEY_TINT_STRENGTH, v.coerceIn(0, 100)).apply() }
 	fun setTintColor(ctx: Context, v: Int) { prefs(ctx).edit().putInt(KEY_TINT_COLOR, v).apply() }
 	fun setCornerDp(ctx: Context, v: Int) { prefs(ctx).edit().putInt(KEY_CORNER_DP, v.coerceIn(0, 40)).apply() }
+	fun setBorderEnabled(ctx: Context, v: Boolean) { prefs(ctx).edit().putBoolean(KEY_BORDER, v).apply() }
 	fun setCropY(ctx: Context, v: Int) { prefs(ctx).edit().putInt(KEY_CROP_Y, v.coerceIn(0, 100)).apply() }
 
 	fun invalidateCache() {
@@ -141,25 +144,27 @@ object WidgetGlass {
 		canvas.drawRect(rect, sheen)
 		canvas.restore()
 
-		// Refraction rim border
-		val strokeW = max(1.2f, 1.35f * density)
-		val inset = strokeW / 2f
-		val rimRect = RectF(inset, inset, w - inset, h - inset)
-		val rim = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-			style = Paint.Style.STROKE
-			strokeWidth = strokeW
-			shader = LinearGradient(
-				0f, 0f, w.toFloat(), h.toFloat(),
-				intArrayOf(
-					Color.argb(175, 255, 255, 255),
-					Color.argb(55, 255, 255, 255),
-					Color.argb(120, 255, 255, 255),
-				),
-				floatArrayOf(0f, 0.5f, 1f),
-				Shader.TileMode.CLAMP,
-			)
+		// Optional refraction rim border (OFF by default so glass blends cleanly into wallpaper)
+		if (isBorderEnabled(ctx)) {
+			val strokeW = max(1.2f, 1.35f * density)
+			val inset = strokeW / 2f
+			val rimRect = RectF(inset, inset, w - inset, h - inset)
+			val rim = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+				style = Paint.Style.STROKE
+				strokeWidth = strokeW
+				shader = LinearGradient(
+					0f, 0f, w.toFloat(), h.toFloat(),
+					intArrayOf(
+						Color.argb(175, 255, 255, 255),
+						Color.argb(55, 255, 255, 255),
+						Color.argb(120, 255, 255, 255),
+					),
+					floatArrayOf(0f, 0.5f, 1f),
+					Shader.TileMode.CLAMP,
+				)
+			}
+			canvas.drawRoundRect(rimRect, max(0f, cornerPx - inset), max(0f, cornerPx - inset), rim)
 		}
-		canvas.drawRoundRect(rimRect, max(0f, cornerPx - inset), max(0f, cornerPx - inset), rim)
 		return out
 	}
 

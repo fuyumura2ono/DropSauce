@@ -193,6 +193,12 @@ class BackupSettingsFragment : BaseComposeSettingsFragment(R.string.backup_resto
 		}
 		wrap.addView(toggle)
 
+		val borderToggle = android.widget.Switch(ctx).apply {
+			text = "Show glass border outline"
+			isChecked = WidgetGlass.isBorderEnabled(ctx)
+		}
+		wrap.addView(borderToggle)
+
 		fun addSlider(label: String, max: Int, value: Int, suffix: String, onSet: (Int) -> Unit) {
 			val tv = android.widget.TextView(ctx).apply {
 				text = "$label: $value$suffix"
@@ -225,6 +231,7 @@ class BackupSettingsFragment : BaseComposeSettingsFragment(R.string.backup_resto
 			.setView(wrap)
 			.setPositiveButton("Apply") { _, _ ->
 				WidgetGlass.setEnabled(ctx, toggle.isChecked)
+				WidgetGlass.setBorderEnabled(ctx, borderToggle.isChecked)
 				WidgetGlass.invalidateCache()
 				nudgeAllWidgets(ctx)
 				Toast.makeText(ctx, "Updated widgets", Toast.LENGTH_SHORT).show()
