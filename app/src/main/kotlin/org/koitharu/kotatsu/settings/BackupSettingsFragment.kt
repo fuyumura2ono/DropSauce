@@ -25,7 +25,6 @@ import androidx.lifecycle.lifecycleScope
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.R
-import org.koitharu.kotatsu.backup.MangaTitleExporter
 import org.koitharu.kotatsu.backup.MihonBackupExporter
 import org.koitharu.kotatsu.backup.MihonBackupManager
 import org.koitharu.kotatsu.widget.common.WidgetGlass
@@ -64,17 +63,6 @@ class BackupSettingsFragment : BaseComposeSettingsFragment(R.string.backup_resto
 
 	@Inject
 	lateinit var mihonExporter: MihonBackupExporter
-
-	@Inject
-	lateinit var titleExporter: MangaTitleExporter
-
-	private val exportTitlesLauncher = registerForActivityResult(
-		ActivityResultContracts.CreateDocument(MangaTitleExporter.MIME_TYPE),
-	) { uri ->
-		if (uri != null) {
-			runTitleExportJob(uri)
-		}
-	}
 
 	private val restoreMihonBackupLauncher = registerForActivityResult(
 		ActivityResultContracts.OpenDocument(),
@@ -158,9 +146,6 @@ class BackupSettingsFragment : BaseComposeSettingsFragment(R.string.backup_resto
 					onExportToMihon = {
 						exportMihonBackupLauncher.launch(MihonBackupExporter.generateFileName())
 					},
-					onExportTitles = {
-						exportTitlesLauncher.launch(MangaTitleExporter.generateFileName())
-					},
 					onConfigureGlass = ::showGlassSettingsDialog,
 				)
 			}
@@ -192,18 +177,6 @@ class BackupSettingsFragment : BaseComposeSettingsFragment(R.string.backup_resto
 			if (KotatsuMigrationService.start(requireContext())) {
 				Toast.makeText(requireContext(), R.string.kotatsu_migration_running, Toast.LENGTH_SHORT).show()
 			}
-		}
-	}
-
-	private fun runTitleExportJob(uri: Uri) {
-		lifecycleScope.launch {
-			val message = runCatching {
-				titleExporter.export(uri)
-			}.fold(
-				onSuccess = { count -> "Exported $count manga titles" },
-				onFailure = { it.getDisplayMessage(resources) },
-			)
-			Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show()
 		}
 	}
 
@@ -344,7 +317,6 @@ private fun BackupScreen(
 	migrationSubtitle: String,
 	onMigrateFromKotatsu: () -> Unit,
 	onExportToMihon: () -> Unit,
-	onExportTitles: () -> Unit,
 	onConfigureGlass: () -> Unit,
 ) {
 	SettingsScaffold {
@@ -413,16 +385,6 @@ private fun BackupScreen(
 
 						shape = pos.shape,
 						onClick = onExportToMihon,
-					)
-				}
-				item { pos ->
-					ActionSettingsItem(
-						title = "Export manga titles (.txt)",
-						subtitle = "Save all favourites grouped by category as plain text",
-						icon = R.drawable.ic_save,
-
-						shape = pos.shape,
-						onClick = onExportTitles,
 					)
 				}
 				item { pos ->
