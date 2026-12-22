@@ -25,8 +25,11 @@ import androidx.lifecycle.lifecycleScope
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 import org.koitharu.kotatsu.R
+import org.koitharu.kotatsu.backup.MangaTitleExporter
 import org.koitharu.kotatsu.backup.MihonBackupExporter
 import org.koitharu.kotatsu.backup.MihonBackupManager
+import org.koitharu.kotatsu.widget.common.WidgetGlass
+import org.koitharu.kotatsu.widget.common.nudgeAllWidgets
 import org.koitharu.kotatsu.backup.MihonBackupManager.Options
 import org.koitharu.kotatsu.backup.MihonBackupManager.RestoreReport
 import org.koitharu.kotatsu.backup.local.domain.BackupUtils
@@ -61,6 +64,17 @@ class BackupSettingsFragment : BaseComposeSettingsFragment(R.string.backup_resto
 
 	@Inject
 	lateinit var mihonExporter: MihonBackupExporter
+
+	@Inject
+	lateinit var titleExporter: MangaTitleExporter
+
+	private val exportTitlesLauncher = registerForActivityResult(
+		ActivityResultContracts.CreateDocument(MangaTitleExporter.MIME_TYPE),
+	) { uri ->
+		if (uri != null) {
+			runTitleExportJob(uri)
+		}
+	}
 
 	private val restoreMihonBackupLauncher = registerForActivityResult(
 		ActivityResultContracts.OpenDocument(),
@@ -144,6 +158,10 @@ class BackupSettingsFragment : BaseComposeSettingsFragment(R.string.backup_resto
 					onExportToMihon = {
 						exportMihonBackupLauncher.launch(MihonBackupExporter.generateFileName())
 					},
+					onExportTitles = {
+						exportTitlesLauncher.launch(MangaTitleExporter.generateFileName())
+					},
+					onConfigureGlass = ::showGlassSettingsDialog,
 				)
 			}
 		}
@@ -175,6 +193,70 @@ class BackupSettingsFragment : BaseComposeSettingsFragment(R.string.backup_resto
 				Toast.makeText(requireContext(), R.string.kotatsu_migration_running, Toast.LENGTH_SHORT).show()
 			}
 		}
+	}
+
+	private fun runTitleExportJob(uri: Uri) {
+		lifecycleScope.launch {
+			val message = runCatching {
+				titleExporter.export(uri)
+			}.fold(
+				onSuccess = { count -> "Exported $count manga titles" },
+				onFailure = { it.getDisplayMessage(resources) },
+			)
+			Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show()
+		}
+	}
+
+	private fun showGlassSettingsDialog() {
+		val ctx = requireContext()
+		val pad = (18 * ctx.resources.displayMetrics.density).toInt()
+		val wrap = android.widget.LinearLayout(ctx).apply {
+			orientation = android.widget.LinearLayout.VERTICAL
+			setPadding(pad, pad / 2, pad, pad / 4)
+		}
+		val toggle = android.widget.Switch(ctx).apply {
+			text = "Enable liquid glass on widgets"
+			isChecked = WidgetGlass.isEnabled(ctx)
+		}
+		wrap.addView(toggle)
+
+		fun addSlider(label: String, max: Int, value: Int, suffix: String, onSet: (Int) -> Unit) {
+			val tv = android.widget.TextView(ctx).apply {
+				text = "$label: $value$suffix"
+				setPadding(0, pad / 2, 0, 2)
+			}
+			val sb = android.widget.SeekBar(ctx).apply {
+				this.max = max
+				progress = value
+				setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+					override fun onProgressChanged(s: android.widget.SeekBar?, p: Int, fromUser: Boolean) {
+						tv.text = "$label: $p$suffix"
+						if (fromUser) onSet(p)
+					}
+					override fun onStartTrackingTouch(s: android.widget.SeekBar?) {}
+					override fun onStopTrackingTouch(s: android.widget.SeekBar?) {}
+				})
+			}
+			wrap.addView(tv)
+			wrap.addView(sb)
+		}
+
+		addSlider("Opacity", 100, WidgetGlass.getOpacity(ctx), "%") { WidgetGlass.setOpacity(ctx, it) }
+		addSlider("Blur", 40, WidgetGlass.getBlur(ctx), " px") { WidgetGlass.setBlur(ctx, it) }
+		addSlider("Tint strength", 100, WidgetGlass.getTintStrength(ctx), "%") { WidgetGlass.setTintStrength(ctx, it) }
+		addSlider("Wallpaper crop Y", 100, WidgetGlass.getCropY(ctx), "%") { WidgetGlass.setCropY(ctx, it) }
+
+		android.app.AlertDialog.Builder(ctx)
+			.setTitle("Liquid Glass Widgets")
+			.setView(wrap)
+			.setPositiveButton("Apply") { _, _ ->
+				WidgetGlass.setEnabled(ctx, toggle.isChecked)
+				WidgetGlass.invalidateCache()
+				nudgeAllWidgets(ctx)
+				Toast.makeText(ctx, "Updated widgets", Toast.LENGTH_SHORT).show()
+			}
+			.setNegativeButton("Cancel", null)
+			.show()
 	}
 
 	private fun runMihonExportJob(uri: Uri) {
@@ -262,6 +344,8 @@ private fun BackupScreen(
 	migrationSubtitle: String,
 	onMigrateFromKotatsu: () -> Unit,
 	onExportToMihon: () -> Unit,
+	onExportTitles: () -> Unit,
+	onConfigureGlass: () -> Unit,
 ) {
 	SettingsScaffold {
 		item {
@@ -329,6 +413,26 @@ private fun BackupScreen(
 
 						shape = pos.shape,
 						onClick = onExportToMihon,
+					)
+				}
+				item { pos ->
+					ActionSettingsItem(
+						title = "Export manga titles (.txt)",
+						subtitle = "Save all favourites grouped by category as plain text",
+						icon = R.drawable.ic_save,
+
+						shape = pos.shape,
+						onClick = onExportTitles,
+					)
+				}
+				item { pos ->
+					ActionSettingsItem(
+						title = "Liquid glass widgets",
+						subtitle = "Opacity, blur, tint, and wallpaper crop for widgets",
+						icon = R.drawable.ic_settings,
+
+						shape = pos.shape,
+						onClick = onConfigureGlass,
 					)
 				}
 			}

@@ -50,11 +50,14 @@ object WidgetTheme {
 	// reuse until one of them changes.
 	@Volatile
 	private var cache: Pair<String, WidgetColors>? = null
+	@Volatile
+	private var appCtx: Context? = null
 
 	val isSupported: Boolean
 		get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
 	fun colors(context: Context): WidgetColors? {
+		appCtx = context.applicationContext
 		if (!isSupported) {
 			return null
 		}
@@ -150,13 +153,40 @@ object WidgetTheme {
 		)
 		views.iconTint(colors.onPrimary, R.id.widget_cta_icon, R.id.widget_play)
 
-		views.backgroundTint(
-			colors.surfaceContainer,
-			R.id.widget_root,
-			R.id.widget_stats_root,
-			R.id.widget_streak_root,
-			R.id.widget_continue_reading_empty_root,
-		)
+		val ctx = appCtx
+		val glassOn = ctx != null && WidgetGlass.isEnabled(ctx)
+		if (glassOn && ctx != null) {
+			val glassBmp = runCatching { WidgetGlass.render(ctx) }.getOrNull()
+			if (glassBmp != null) {
+				views.setViewVisibility(R.id.widget_glass_bg, android.view.View.VISIBLE)
+				views.setImageViewBitmap(R.id.widget_glass_bg, glassBmp)
+				views.backgroundTint(
+					Color.TRANSPARENT,
+					R.id.widget_root,
+					R.id.widget_stats_root,
+					R.id.widget_streak_root,
+					R.id.widget_continue_reading_empty_root,
+				)
+			} else {
+				views.setViewVisibility(R.id.widget_glass_bg, android.view.View.GONE)
+				views.backgroundTint(
+					colors.surfaceContainer,
+					R.id.widget_root,
+					R.id.widget_stats_root,
+					R.id.widget_streak_root,
+					R.id.widget_continue_reading_empty_root,
+				)
+			}
+		} else {
+			views.setViewVisibility(R.id.widget_glass_bg, android.view.View.GONE)
+			views.backgroundTint(
+				colors.surfaceContainer,
+				R.id.widget_root,
+				R.id.widget_stats_root,
+				R.id.widget_streak_root,
+				R.id.widget_continue_reading_empty_root,
+			)
+		}
 		views.backgroundTint(colors.surfaceContainerHigh, R.id.widget_item_body)
 		views.backgroundTint(
 			colors.surfaceContainerHighest,
