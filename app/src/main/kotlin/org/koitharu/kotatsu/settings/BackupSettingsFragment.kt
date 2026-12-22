@@ -217,6 +217,7 @@ class BackupSettingsFragment : BaseComposeSettingsFragment(R.string.backup_resto
 		addSlider("Opacity", 100, WidgetGlass.getOpacity(ctx), "%") { WidgetGlass.setOpacity(ctx, it) }
 		addSlider("Blur", 40, WidgetGlass.getBlur(ctx), " px") { WidgetGlass.setBlur(ctx, it) }
 		addSlider("Tint strength", 100, WidgetGlass.getTintStrength(ctx), "%") { WidgetGlass.setTintStrength(ctx, it) }
+		addSlider("Corner radius", 40, WidgetGlass.getCornerDp(ctx), " dp") { WidgetGlass.setCornerDp(ctx, it) }
 		addSlider("Wallpaper crop Y", 100, WidgetGlass.getCropY(ctx), "%") { WidgetGlass.setCropY(ctx, it) }
 
 		android.app.AlertDialog.Builder(ctx)

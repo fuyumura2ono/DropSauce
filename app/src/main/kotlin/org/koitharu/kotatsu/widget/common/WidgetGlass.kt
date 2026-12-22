@@ -48,7 +48,7 @@ object WidgetGlass {
 	fun getBlur(ctx: Context): Int = prefs(ctx).getInt(KEY_BLUR, 22)
 	fun getTintStrength(ctx: Context): Int = prefs(ctx).getInt(KEY_TINT_STRENGTH, 24)
 	fun getTintColor(ctx: Context): Int = prefs(ctx).getInt(KEY_TINT_COLOR, Color.WHITE)
-	fun getCornerDp(ctx: Context): Int = prefs(ctx).getInt(KEY_CORNER_DP, 24)
+	fun getCornerDp(ctx: Context): Int = prefs(ctx).getInt(KEY_CORNER_DP, 16)
 	fun getCropX(ctx: Context): Int = prefs(ctx).getInt(KEY_CROP_X, 50)
 	fun getCropY(ctx: Context): Int = prefs(ctx).getInt(KEY_CROP_Y, 35)
 
@@ -57,6 +57,7 @@ object WidgetGlass {
 	fun setBlur(ctx: Context, v: Int) { prefs(ctx).edit().putInt(KEY_BLUR, v.coerceIn(0, 40)).apply() }
 	fun setTintStrength(ctx: Context, v: Int) { prefs(ctx).edit().putInt(KEY_TINT_STRENGTH, v.coerceIn(0, 100)).apply() }
 	fun setTintColor(ctx: Context, v: Int) { prefs(ctx).edit().putInt(KEY_TINT_COLOR, v).apply() }
+	fun setCornerDp(ctx: Context, v: Int) { prefs(ctx).edit().putInt(KEY_CORNER_DP, v.coerceIn(0, 40)).apply() }
 	fun setCropY(ctx: Context, v: Int) { prefs(ctx).edit().putInt(KEY_CROP_Y, v.coerceIn(0, 100)).apply() }
 
 	fun invalidateCache() {
@@ -64,7 +65,7 @@ object WidgetGlass {
 		cachedWallTime = 0L
 	}
 
-	fun render(ctx: Context, widthPx: Int = 540, heightPx: Int = 260): Bitmap {
+	fun render(ctx: Context, widthPx: Int = 720, heightPx: Int = 360): Bitmap {
 		val w = max(64, widthPx)
 		val h = max(64, heightPx)
 		val density = ctx.resources.displayMetrics.density
@@ -72,7 +73,8 @@ object WidgetGlass {
 		val blurRadius = getBlur(ctx)
 		val tintColor = getTintColor(ctx)
 		val tintStrength = getTintStrength(ctx)
-		val cornerPx = min(getCornerDp(ctx) * density, min(w, h) / 2f)
+		// Cap corner radius at 22% of shortest edge so widgets stay rounded-rectangles, never pills/ovals
+		val cornerPx = min(getCornerDp(ctx) * density, min(w, h) * 0.22f)
 
 		val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
 		val canvas = Canvas(out)

@@ -74,10 +74,9 @@ android {
 				signingConfig signingConfigs.release
 			}
 		}
-		// An exact copy of release (shrunk, not debuggable) that installs as its own app, for testing.
+		// An exact copy of release (shrunk, not debuggable) signed with debug key as normal DropSauce.
 		preview {
 			initWith release
-			applicationIdSuffix = '.preview'
 			matchingFallbacks = ['release']
 			signingConfig = signingConfigs.findByName('release') ?: signingConfigs.debug
 		}
