@@ -74,6 +74,8 @@
     public <init>(...);
     public protected *;
 }
+-keep class * extends uy.kohesive.injekt.api.FullTypeReference { *; }
+-keep class org.koitharu.kotatsu.mihon.compat.** { *; }
 
 # RxJava (used by legacy extension API)
 -keep class rx.** { *; }
